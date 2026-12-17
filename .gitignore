@@ -1,0 +1,63 @@
+# 本地运行数据和隐私内容
+/config.json
+/current.json
+/logs/
+/lyrics/
+/lyrics.bak-*/
+/data/
+/player/data/
+/player/大肥鱼歌单_*.json
+
+# 依赖、缓存和构建产物
+node_modules/
+/player/node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.tmp
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# 浏览器调试配置、扩展备份和歌单/歌词个人数据
+/.edge-test/
+/.edge-verify/
+/.leveldb-tools/
+/backup/
+/backup-extension-data/
+/extension/
+/extension-orig/
+/extension-store/
+/bridge-ext/
+/extras/
+/verify/
+/test_ext_popup*.js
+
+# 内部交接、排查记录和含个人听歌列表的截图
+/HANDOFF.md
+/交接文档_*.md
+/点击失效-排查报告.md
+/player/docs/lyric-settings.png
+
+# 旧版扩展工具、个人化测试脚本和历史文档
+/add_hook.py
+/align_lrc.py
+/aligner.pyw
+/cdp.py
+/demo.bat
+/install.bat
+/lrc.py
+/mklinks.py
+/reload_ext.py
+/player/scripts/import-extension-data.js
+/player/scripts/test_cdp*.js
+/旧版README_历史.md
+/player/README_旧版.md
+
+# PyInstaller / Electron 本地构建产物
+/build-tmp/
+/build-tools/
+/build-test-*/
+/player/backend-dist/
+/player/dist/

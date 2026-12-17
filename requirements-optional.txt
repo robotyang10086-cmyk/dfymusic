@@ -1,0 +1,5 @@
+# 歌词搜索、歌词选择记录和逐词歌词播放只需要 Python 标准库。
+# 以下依赖仅用于「重新计算偏移」的本地 ASR 对齐功能：
+faster-whisper>=1.0
+yt-dlp>=2024.1.0
+# 另外还需要系统 PATH 里的 ffmpeg（或通过 AZUSA_FFMPEG 指定完整路径）。

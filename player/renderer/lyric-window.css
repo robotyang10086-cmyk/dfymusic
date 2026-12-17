@@ -1,0 +1,47 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  cursor: default;
+}
+
+/* 只有解锁时才允许拖动；锁定时连拖动区域也去掉，避免歌词窗口截留鼠标 */
+#stage:not(.locked) {
+  -webkit-app-region: drag;
+}
+
+.lr-line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  line-height: 1.12;
+  display: none;
+  pointer-events: none;
+}
+
+.lr-line.on {
+  display: block;
+}
+
+.lr-text {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.lr-cur .lr-text span {
+  white-space: pre;
+}

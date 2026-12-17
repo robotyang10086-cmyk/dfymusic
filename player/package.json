@@ -1,0 +1,87 @@
+{
+  "name": "dafeiyu-player",
+  "productName": "大肥鱼播放器",
+  "version": "1.0.0",
+  "private": true,
+  "description": "大肥鱼播放器 · 独立桌面播放器（含桌面歌词与歌词设置）",
+  "license": "GPL-3.0-only",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:win": "powershell -NoProfile -ExecutionPolicy Bypass -File start.ps1",
+    "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\create-shortcut.ps1",
+    "dist": "electron-builder --win",
+    "dist:dir": "electron-builder --win --dir"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.dafeiyu.player",
+    "productName": "大肥鱼播放器",
+    "asar": true,
+    "compression": "maximum",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "playlist-refresh.js",
+      "lyric-export.js",
+      "selection-seed.js",
+      "local-import.js",
+      "default-library.json",
+      "default-selections.json",
+      "default-selections-baseline.json",
+      "preload.js",
+      "lyric-preload.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "backend-dist",
+        "to": "backend"
+      },
+      {
+        "from": "backend-licenses",
+        "to": "backend/licenses"
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "大肥鱼播放器",
+      "uninstallDisplayName": "大肥鱼播放器",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Dafeiyu-Player-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Dafeiyu-Player-${version}-portable.${ext}"
+    },
+    "artifactName": "Dafeiyu-Player-${version}-${arch}.${ext}"
+  }
+}

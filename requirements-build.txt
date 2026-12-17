@@ -1,0 +1,4 @@
+# Only needed when rebuilding the Windows backend executables.
+pyinstaller>=6.0
+# Included in the packaged backend so the optional automatic offset works.
+faster-whisper>=1.0

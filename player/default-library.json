@@ -1,0 +1,68 @@
+{
+ "version": 1,
+ "favorites": [
+  {
+   "id": "FavList-e61a26f1-bb9d-41c2-b1ef-9a3d5c100b7d",
+   "title": "默认歌单",
+   "source": null,
+   "songs": [
+    {
+     "cid": "1094170783",
+     "bvid": "BV17h411u7sb",
+     "name": "YOASOBI アイドル(Idol) Official Music Video",
+     "singer": "Ayase-YOASOBI",
+     "singerId": 400813602,
+     "cover": "http://i1.hdslb.com/bfs/archive/c05c56e4e162800807b76e1d0587ebec8818e109.jpg"
+    },
+    {
+     "cid": "293298061",
+     "bvid": "BV1Ph411C7S5",
+     "name": "YOASOBI 夜に駆ける (Yoru ni Kakeru) Official Music Video",
+     "singer": "Ayase-YOASOBI",
+     "singerId": 400813602,
+     "cover": "http://i0.hdslb.com/bfs/archive/eb8f6e419769caabebbdf4698c5cfffcdfe74e78.jpg"
+    },
+    {
+     "cid": "293414043",
+     "bvid": "BV1Yr4y1P73q",
+     "name": "YOASOBI 群青(Gunjo) Official Music Video",
+     "singer": "Ayase-YOASOBI",
+     "singerId": 400813602,
+     "cover": "http://i0.hdslb.com/bfs/archive/76dbc6e048673b04d3f7aceaf0529c1fc5105d70.jpg"
+    },
+    {
+     "cid": "1091536059",
+     "bvid": "BV1mv4y1H79m",
+     "name": "绿黄色社会『Mela!』官方MV / Ryokuoushoku Shakai – Mela!",
+     "singer": "绿黄色社会",
+     "singerId": 3493134893844915,
+     "cover": "http://i2.hdslb.com/bfs/archive/c54c37acc93d77cb0dd8d3000d88fc11ae64a834.jpg"
+    },
+    {
+     "cid": "38181670",
+     "bvid": "BV1dW41137on",
+     "name": "【ヨルシカ】「ただ君に晴れ (只给予你的晴天)」MV【ナブナ/n-buna × suis】",
+     "singer": "KitanoNani",
+     "singerId": 2811374,
+     "cover": "http://i1.hdslb.com/bfs/archive/f0658602a6ae466b8ceab79ae35687474a1a1ac3.jpg"
+    },
+    {
+     "cid": "109819229",
+     "bvid": "BV164411D7vc",
+     "name": "米津玄師『Lemon』 MV 1080P",
+     "singer": "成宮光義",
+     "singerId": 5065160,
+     "cover": "http://i2.hdslb.com/bfs/archive/b52bfef3cc286a6180f0e4eabb6edb144440b47f.png"
+    },
+    {
+     "cid": "26590896",
+     "bvid": "BV1Px411L7Ji",
+     "name": "【阿肆x郭采洁】 《世界上的另一个我》MV",
+     "singer": "摩登天空modernsky",
+     "singerId": 58722507,
+     "cover": "http://i0.hdslb.com/bfs/archive/484e87521a2eb439a0744f79b404cd1a0e18f9a3.jpg"
+    }
+   ]
+  }
+ ]
+}
