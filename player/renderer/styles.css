@@ -1246,6 +1246,40 @@ input[type="search"]::-webkit-search-cancel-button {
   transform: translateX(12px);
 }
 
+.np-feature-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  flex: none;
+}
+
+.np-feature-btn:hover {
+  color: var(--text);
+  background: transparent;
+}
+
+.lock-btn.is-active {
+  color: var(--accent);
+}
+
+.lyric-word-btn {
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lyric-word-btn[aria-checked="false"] {
+  opacity: 0.62;
+}
+
+.lyric-word-btn[aria-checked="true"] {
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(255, 111, 156, 0.35);
+}
+
 .mode-btn {
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.045);

@@ -20,9 +20,43 @@
     cur: "", next: "", trans: "", ratio: 0, words: [], wordPlayed: 0, pair: [],
   };
   let lastLayoutKey = "";
+  let dragging = false;
+
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    try {
+      window.lyricWindow.dragEnd();
+    } catch (err) {
+      /* 忽略 */
+    }
+  }
+
+  stage.addEventListener("mousedown", (event) => {
+    if (!cfg || cfg.locked || event.button !== 0) return;
+    dragging = true;
+    try {
+      window.lyricWindow.dragStart(event.screenX, event.screenY);
+      event.preventDefault();
+    } catch (err) {
+      dragging = false;
+    }
+  });
+
+  window.addEventListener("mousemove", (event) => {
+    if (!dragging) return;
+    try {
+      window.lyricWindow.dragMove(event.screenX, event.screenY);
+    } catch (err) {
+      endDrag();
+    }
+  });
+  window.addEventListener("mouseup", endDrag);
+  window.addEventListener("blur", endDrag);
 
   window.lyricWindow.onConfig((nextCfg) => {
     cfg = nextCfg;
+    if (cfg && cfg.locked) endDrag();
     applyConfig();
     lastLayoutKey = "";
     layoutAll();

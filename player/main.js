@@ -19,6 +19,7 @@ const {
   screen,
   globalShortcut,
   dialog,
+  clipboard,
 } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -131,6 +132,14 @@ const UA =
   "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 const DEFAULT_HOTKEYS = {
+  lock: "ctrl+alt+shift+L",
+  hide: "ctrl+alt+shift+H",
+  bigger: "ctrl+alt+shift+Up",
+  smaller: "ctrl+alt+shift+Down",
+};
+
+// 旧默认值里有 Ctrl+Alt+方向键，容易被显卡旋转屏幕等系统快捷键占用，启动时迁移到新默认值。
+const LEGACY_DEFAULT_HOTKEYS = {
   lock: "ctrl+alt+L",
   hide: "ctrl+alt+H",
   bigger: "ctrl+alt+Right",
@@ -171,6 +180,7 @@ let mainWindow = null;
 let lyricWindow = null;
 let tray = null;
 let backgroundTickTimer = null;
+let lyricDrag = null;
 let globalConfig = null;
 let audioServer = null;
 let audioPort = 0;
@@ -250,7 +260,14 @@ function sanitizeConfig(raw) {
   const rawHot = base.hotkeys && typeof base.hotkeys === "object" ? base.hotkeys : {};
   const hotkeys = {};
   for (const key of Object.keys(DEFAULT_HOTKEYS)) {
-    const val = String(rawHot[key] === undefined ? DEFAULT_HOTKEYS[key] : rawHot[key] || "").trim();
+    let val = String(rawHot[key] === undefined ? DEFAULT_HOTKEYS[key] : rawHot[key] || "").trim();
+    if (
+      val &&
+      LEGACY_DEFAULT_HOTKEYS[key] &&
+      normalizeAccelerator(val) === normalizeAccelerator(LEGACY_DEFAULT_HOTKEYS[key])
+    ) {
+      val = DEFAULT_HOTKEYS[key];
+    }
     hotkeys[key] = val || DEFAULT_HOTKEYS[key];
   }
   const anchor = ["top", "bottom", "center", "custom"].includes(base.anchor)
@@ -336,28 +353,57 @@ function notifyMainWindow(channel, payload) {
 function lyricWindowSize(cfg) {
   const display = screen.getPrimaryDisplay();
   const scale = display.scaleFactor || 1;
+  const configuredHeight = Number(cfg.height) || 200;
+  // 单行模式只占一行的高度，边界矩形明显收小；双句模式保持原来的设置高度。
+  // 同时给字号留出下限，避免字号调大后单行窗口把歌词裁掉。
+  const singleHeight = Math.max(
+    Math.round(configuredHeight * 0.7),
+    Math.round((Number(cfg.font_size) || 40) * 2.2)
+  );
+  const heightValue = cfg.show_pair ? configuredHeight : Math.min(configuredHeight, singleHeight);
   return {
     display,
     scale,
     width: Math.max(160, Math.round((Number(cfg.width) || 1100) / scale)),
-    height: Math.max(40, Math.round((Number(cfg.height) || 200) / scale)),
+    height: Math.max(40, Math.round(heightValue / scale)),
+  };
+}
+
+function constrainLyricBounds(bounds) {
+  const width = Math.max(160, Math.round(Number(bounds.width) || 0));
+  const height = Math.max(40, Math.round(Number(bounds.height) || 0));
+  const display = screen.getDisplayMatching({
+    x: Math.round(Number(bounds.x) || 0),
+    y: Math.round(Number(bounds.y) || 0),
+    width,
+    height,
+  });
+  const area = display.workArea || display.bounds;
+  const maxX = area.x + Math.max(0, area.width - width);
+  const maxY = area.y + Math.max(0, area.height - height);
+  return {
+    x: Math.round(Math.min(Math.max(Number(bounds.x) || 0, area.x), maxX)),
+    y: Math.round(Math.min(Math.max(Number(bounds.y) || 0, area.y), maxY)),
+    width,
+    height,
   };
 }
 
 function computeLyricBounds() {
   const cfg = getConfig();
   const { display, scale, width, height } = lyricWindowSize(cfg);
-  const area = display.bounds;
+  const area = display.workArea || display.bounds;
   const margin = Math.round((Number(cfg.margin) || 0) / scale);
   let x = cfg.x;
   let y = cfg.y;
   if (x === null || x === undefined) x = area.x + Math.round((area.width - width) / 2);
   if (y === null || y === undefined) {
-    if (cfg.anchor === "bottom") y = area.y + area.height - height - margin;
+    // 底部居中时再用工作区位置留出一点距离，避免歌词紧贴或被任务栏盖住。
+    if (cfg.anchor === "bottom") y = area.y + area.height - height - margin - 12;
     else if (cfg.anchor === "center") y = area.y + Math.round((area.height - height) / 2);
     else y = area.y + margin;
   }
-  return { x: Math.round(x), y: Math.round(y), width, height };
+  return constrainLyricBounds({ x: Math.round(x), y: Math.round(y), width, height });
 }
 
 function applyLyricLayout() {
@@ -423,11 +469,7 @@ function updateLyricVisibility() {
   const want = !lyricUserHidden && !!lastFrame && !!lastFrame.visible;
   if (want) {
     if (!lyricWindow.isVisible()) {
-      try {
-        lyricWindow.setIgnoreMouseEvents(!!getConfig().locked);
-      } catch (err) {
-        /* 忽略 */
-      }
+      applyLyricMousePassthrough(!!getConfig().locked);
       lyricWindow.showInactive();
     }
   } else if (lyricWindow.isVisible()) {
@@ -435,17 +477,27 @@ function updateLyricVisibility() {
   }
 }
 
+function applyLyricMousePassthrough(locked) {
+  if (!lyricWindow || lyricWindow.isDestroyed()) return;
+  if (locked) lyricDrag = null;
+  try {
+    // 锁定后整个歌词窗口忽略鼠标命中，点击直接落到后面的窗口；
+    // 解锁时恢复鼠标事件；窗口始终保持不可聚焦并跳过任务栏，
+    // 不让桌面歌词单独占用任务栏按钮，拖动由手动拖动 IPC 完成。
+    lyricWindow.setIgnoreMouseEvents(!!locked, { forward: false });
+    lyricWindow.setSkipTaskbar(true);
+    lyricWindow.setFocusable(false);
+    lyricWindow.setMovable(!locked);
+  } catch (err) {
+    /* 忽略 */
+  }
+}
+
 function setLocked(locked, persist = true) {
   const cfg = getConfig();
   cfg.locked = !!locked;
   if (persist) persistConfig(cfg);
-  if (lyricWindow && !lyricWindow.isDestroyed()) {
-    try {
-      lyricWindow.setIgnoreMouseEvents(cfg.locked);
-    } catch (err) {
-      /* 忽略 */
-    }
-  }
+  applyLyricMousePassthrough(cfg.locked);
   sendLyricConfig();
   rebuildTrayMenu();
   notifyMainWindow("config:changed", getConfig());
@@ -498,10 +550,10 @@ function createLyricWindow() {
   });
   try {
     lyricWindow.setAlwaysOnTop(true);
-    lyricWindow.setIgnoreMouseEvents(!!cfg.locked);
   } catch (err) {
     /* 忽略 */
   }
+  applyLyricMousePassthrough(!!cfg.locked);
   lyricWindow.loadFile(path.join(__dirname, "renderer", "lyric-window.html"));
   lyricWindow.webContents.on("did-finish-load", () => {
     sendLyricConfig();
@@ -511,12 +563,8 @@ function createLyricWindow() {
   });
   lyricWindow.on("moved", onLyricMoved);
   lyricWindow.on("show", () => {
-    try {
-      // 有些 Windows/Electron 组合在重新显示后会丢掉穿透状态，这里再设一次
-      lyricWindow.setIgnoreMouseEvents(!!getConfig().locked);
-    } catch (err) {
-      /* 忽略 */
-    }
+    // 有些 Windows/Electron 组合在重新显示后会丢掉穿透状态，这里再设一次
+    applyLyricMousePassthrough(!!getConfig().locked);
   });
   lyricWindow.on("closed", () => {
     lyricWindow = null;
@@ -527,13 +575,7 @@ function createLyricWindow() {
 async function applyConfigToRuntime() {
   const cfg = getConfig();
   applyLyricLayout();
-  if (lyricWindow && !lyricWindow.isDestroyed()) {
-    try {
-      lyricWindow.setIgnoreMouseEvents(!!cfg.locked);
-    } catch (err) {
-      /* 忽略 */
-    }
-  }
+  applyLyricMousePassthrough(!!cfg.locked);
   sendLyricConfig();
   rebuildTrayMenu();
   hotkeyErrors = await registerHotkeys();
@@ -2040,6 +2082,10 @@ ipcMain.handle("backend:status", async () => ({
   ipcMain.handle("shell:open", (_event, url) => {
     if (/^https?:\/\//i.test(String(url || ""))) shell.openExternal(url);
   });
+  ipcMain.handle("clipboard:write-text", (_event, text) => {
+    clipboard.writeText(String(text || ""));
+    return true;
+  });
 
   ipcMain.handle("config:get", () => getConfig());
   ipcMain.handle("config:defaults", () => sanitizeConfig({}));
@@ -2048,6 +2094,10 @@ ipcMain.handle("backend:status", async () => ({
   ipcMain.handle("lyric:toggle-visible", () => {
     toggleLyricHidden();
     return { userHidden: lyricUserHidden };
+  });
+  ipcMain.handle("lyric:set-locked", (_event, locked) => {
+    setLocked(!!locked);
+    return getConfig().locked;
   });
 
   ipcMain.handle("config:save", async (_event, raw) => {
@@ -2075,6 +2125,41 @@ ipcMain.handle("backend:status", async () => ({
       }
     }
     updateLyricVisibility();
+  });
+  ipcMain.on("lyric:drag-start", (_event, point) => {
+    if (!lyricWindow || lyricWindow.isDestroyed() || getConfig().locked) {
+      lyricDrag = null;
+      return;
+    }
+    const x = Number(point && point.x);
+    const y = Number(point && point.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    lyricDrag = { x: x, y: y, bounds: lyricWindow.getBounds() };
+  });
+  ipcMain.on("lyric:drag-move", (_event, point) => {
+    if (!lyricDrag || !lyricWindow || lyricWindow.isDestroyed() || getConfig().locked) return;
+    const x = Number(point && point.x);
+    const y = Number(point && point.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const b = lyricDrag.bounds;
+    lyricWindow.setBounds(
+      constrainLyricBounds({
+        x: Math.round(b.x + x - lyricDrag.x),
+        y: Math.round(b.y + y - lyricDrag.y),
+        width: b.width,
+        height: b.height,
+      })
+    );
+  });
+  ipcMain.on("lyric:drag-end", () => {
+    if (lyricWindow && !lyricWindow.isDestroyed()) {
+      const current = lyricWindow.getBounds();
+      const fixed = constrainLyricBounds(current);
+      if (fixed.x !== current.x || fixed.y !== current.y) {
+        lyricWindow.setBounds(fixed);
+      }
+    }
+    lyricDrag = null;
   });
 }
 
@@ -2151,6 +2236,9 @@ if (!gotLock) {
     createTray();
     hotkeyErrors = await registerHotkeys();
     applyLyricLayout();
+    screen.on("display-metrics-changed", () => applyLyricLayout());
+    screen.on("display-added", () => applyLyricLayout());
+    screen.on("display-removed", () => applyLyricLayout());
 
     // 自动把歌词服务拉起来（环境变量可关闭，测试用）
     if (process.env.AZUSA_NO_AUTOSTART !== "1") {

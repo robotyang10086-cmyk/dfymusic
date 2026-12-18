@@ -224,7 +224,6 @@
     els.cfgShadow.checked = !!cfg.shadow;
     els.cfgPair.checked = !!cfg.show_pair;
     els.cfgTrans.checked = cfg.show_trans !== false;
-    els.cfgLocked.checked = cfg.locked !== false;
     els.cfgCloseToExit.checked = cfg.close_to_exit !== false;
     els.cfgOffsetStep.value = String(cfg.offset_step === undefined ? 100 : cfg.offset_step);
     els.cfgGlobalOffset.value = String(cfg.global_offset === undefined ? 0 : cfg.global_offset);
@@ -266,7 +265,6 @@
     c.shadow = els.cfgShadow.checked;
     c.show_pair = els.cfgPair.checked;
     c.show_trans = els.cfgTrans.checked;
-    c.locked = els.cfgLocked.checked;
     c.close_to_exit = els.cfgCloseToExit.checked;
     c.offset_step = num(els.cfgOffsetStep, c.offset_step, 10, 1000);
     c.global_offset = num(els.cfgGlobalOffset, c.global_offset, -5000, 5000);
@@ -318,7 +316,6 @@
       const baseline = await window.desktop.getConfig();
       const payload = clone(baseline);
       payload.anchor = S.anchor;
-      payload.locked = !!S.current.locked;
       payload.margin = S.current.margin;
       payload.width = S.current.width;
       if (payload.anchor !== "custom") {
@@ -335,12 +332,10 @@
         c.hotkeys || {}
       );
       S.current.anchor = c.anchor;
-      S.current.locked = c.locked;
       S.current.margin = c.margin;
       S.current.width = c.width;
       S.current.x = c.x;
       S.current.y = c.y;
-      S.els.cfgLocked.checked = c.locked !== false;
       S.els.cfgMargin.value = String(c.margin);
       S.els.cfgWidth.value = String(c.width);
       S.anchor = c.anchor || "top";
@@ -607,6 +602,11 @@
       const tdName = document.createElement("td");
       tdName.className = "sel-name";
       tdName.textContent = String(item.name || item.key || "");
+      tdName.title = "双击复制歌名";
+      tdName.addEventListener("dblclick", (e) => {
+        e.stopPropagation();
+        copySelectionName(tdName.textContent || "");
+      });
 
       const tdSinger = document.createElement("td");
       tdSinger.textContent = String(item.singer || "");
@@ -673,6 +673,17 @@
       renderSelectionRows();
       S.els.settingsSelCount.textContent = "读取失败：" + String((err && err.message) || err);
       return false;
+    }
+  }
+
+  async function copySelectionName(text) {
+    const name = String(text || "").trim();
+    if (!name) return;
+    try {
+      await window.desktop.copyText(name);
+      UI.toast("已复制歌名：" + name, 1800);
+    } catch (err) {
+      UI.toast("复制歌名失败：" + String((err && err.message) || err));
     }
   }
 
@@ -1132,10 +1143,12 @@
     renderPreview();
   }
 
-  async function save() {
-    if (!S.current) return;
-    readForm();
-    const payload = clone(S.current);
+async function save() {
+  if (!S.current) return;
+  readForm();
+  const payload = clone(S.current);
+  // 锁定开关已移到下方播放条，保存其它设置时不要用旧快照覆盖当前锁定状态。
+  delete payload.locked;
     try {
       const res = await window.desktop.saveConfig(payload);
       S.saved = clone(res.config);
@@ -1201,7 +1214,6 @@
       cfgShadow: $("cfgShadow"),
       cfgPair: $("cfgPair"),
       cfgTrans: $("cfgTrans"),
-      cfgLocked: $("cfgLocked"),
       cfgCloseToExit: $("cfgCloseToExit"),
       cfgOffsetStep: $("cfgOffsetStep"),
       cfgGlobalOffset: $("cfgGlobalOffset"),
@@ -1327,10 +1339,9 @@
       els[id].addEventListener("input", onFormChange);
       els[id].addEventListener("change", onFormChange);
     }
-    for (const id of ["cfgShadow", "cfgPair", "cfgTrans", "cfgLocked", "cfgCloseToExit", "cfgCheckUpdates", "cfgRoundNoRepeat"]) {
-      els[id].addEventListener("change", onFormChange);
-    }
-    els.cfgLocked.addEventListener("change", () => schedulePositionLive(100));
+  for (const id of ["cfgShadow", "cfgPair", "cfgTrans", "cfgCloseToExit", "cfgCheckUpdates", "cfgRoundNoRepeat"]) {
+    els[id].addEventListener("change", onFormChange);
+  }
     for (const id of ["cfgMargin", "cfgWidth"]) {
       els[id].addEventListener("input", () => schedulePositionLive(160));
       els[id].addEventListener("change", () => schedulePositionLive(80));

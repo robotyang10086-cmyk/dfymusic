@@ -43,16 +43,19 @@ const PLAY_SVG = '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>';
     baseSongs: [],
     shuffleQueue: [],
     shufflePlayed: new Set(),
-    roundNoRepeat: true,
-    queuePos: -1,
-    current: null,
+  roundNoRepeat: true,
+  queuePos: -1,
+  playHistory: [],
+  skipHistoryPush: false,
+  current: null,
     isPlaying: false,
     isSeeking: false,
     backendRunning: false,
     backendChecked: false,
-    offlineSince: 0,
-    desktopLyricEnabled: true,
-    settingsTimer: null,
+  offlineSince: 0,
+  desktopLyricEnabled: true,
+  lyricLocked: true,
+  settingsTimer: null,
     libraryTimer: null,
   };
 
@@ -92,8 +95,9 @@ const PLAY_SVG = '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>';
     timeCur: $("timeCur"),
     timeDur: $("timeDur"),
     progress: $("progress"),
-    btnMode: $("btnMode"),
-    btnDesktopLyric: $("btnDesktopLyric"),
+  btnMode: $("btnMode"),
+  btnDesktopLyric: $("btnDesktopLyric"),
+  btnLyricLock: $("btnLyricLock"),
     volume: $("volume"),
     btnMute: $("btnMute"),
     audio: $("audio"),
@@ -823,16 +827,16 @@ let restoringPlayback = false;
     if (els.playListPanel && !els.playListPanel.hidden) renderPlayListPanel();
   }
 
-  function locateCurrentInPlayList() {
+  function locateCurrentInPlayList(silent) {
     const cur = state.current;
     if (!cur) {
-      UI.toast("当前没有正在播放的歌曲");
+      if (!silent) UI.toast("当前没有正在播放的歌曲");
       return;
     }
     const row = Array.from(els.playListBody.querySelectorAll(".queue-row"))
       .find((item) => item.dataset.cid === String(cur.cid));
     if (!row) {
-      UI.toast("当前歌曲不在播放列表中");
+      if (!silent) UI.toast("当前歌曲不在播放列表中");
       return;
     }
     const list = els.playListBody;
@@ -861,6 +865,11 @@ let restoringPlayback = false;
       renderPlayListPanel();
       els.playListPanel.hidden = false;
       if (els.btnPlayList) els.btnPlayList.setAttribute("aria-expanded", "true");
+      requestAnimationFrame(() => {
+        if (els.playListPanel && !els.playListPanel.hidden) {
+          locateCurrentInPlayList(true);
+        }
+      });
     } else {
       closePlayListPanel();
     }
@@ -1116,7 +1125,29 @@ let restoringPlayback = false;
   function playPrev() {
     const q = activeQueue();
     if (!q.length) return;
-    if (state.current && els.audio.currentTime > 3) {
+    if (state.settings.playMode === "shufflePlay") {
+      let previous = null;
+      while (state.playHistory.length) {
+        const item = state.playHistory.pop();
+        if (!item || !item.cid) continue;
+        if (state.current && item.cid === state.current.cid) continue;
+        const fresh =
+          q.find((song) => song.cid === item.cid) ||
+          state.baseSongs.find((song) => song.cid === item.cid);
+        previous = fresh || item;
+        break;
+      }
+      if (previous) {
+        state.skipHistoryPush = true;
+        window.Player.load(previous);
+        return;
+      }
+      // 没有历史记录时重播当前歌曲，不再从随机队列里挑一个“上一首”。
+      if (state.current) {
+        els.audio.currentTime = 0;
+        return;
+      }
+    } else if (state.current && els.audio.currentTime > 3) {
       els.audio.currentTime = 0;
       return;
     }
@@ -1223,9 +1254,10 @@ let restoringPlayback = false;
     saveSettingsSoon();
   }
 
-  function applyPlayerConfig(cfg) {
-    if (!cfg || typeof cfg !== "object") return;
-    const enabled = cfg.round_no_repeat !== false;
+function applyPlayerConfig(cfg) {
+  if (!cfg || typeof cfg !== "object") return;
+  setLyricLockedEnabled(cfg.locked !== false);
+  const enabled = cfg.round_no_repeat !== false;
     if (enabled === state.roundNoRepeat) return;
     state.roundNoRepeat = enabled;
     state.shufflePlayed = new Set(state.current ? [state.current.cid] : []);
@@ -1336,15 +1368,27 @@ let restoringPlayback = false;
     else if (currentPage === "main") openNowPlaying();
   }
 
-  function setDesktopLyricEnabled(enabled) {
-    state.desktopLyricEnabled = !!enabled;
+function setDesktopLyricEnabled(enabled) {
+  state.desktopLyricEnabled = !!enabled;
     els.btnDesktopLyric.setAttribute("aria-checked", enabled ? "true" : "false");
     els.btnDesktopLyric.title = enabled
       ? "桌面歌词已打开（点击隐藏）"
-      : "桌面歌词已关闭（点击打开）";
-  }
+    : "桌面歌词已关闭（点击打开）";
+}
 
-  function openSettings() {
+function setLyricLockedEnabled(locked) {
+  state.lyricLocked = !!locked;
+  if (!els.btnLyricLock) return;
+  els.btnLyricLock.classList.toggle("is-active", state.lyricLocked);
+  els.btnLyricLock.setAttribute("aria-pressed", state.lyricLocked ? "true" : "false");
+  const text = state.lyricLocked
+    ? "歌词已锁定并自动鼠标穿透（点击解锁）"
+    : "歌词未锁定，可拖动（点击锁定并穿透鼠标）";
+  els.btnLyricLock.title = text;
+  els.btnLyricLock.setAttribute("aria-label", text);
+}
+
+function openSettings() {
     if (currentPage === "settings") return;
     settingsReturnPage = currentPage;
     setPage("settings");
@@ -2326,7 +2370,7 @@ let restoringPlayback = false;
         toggleNowPlaying();
       }
     });
-    els.btnDesktopLyric.addEventListener("click", async () => {
+els.btnDesktopLyric.addEventListener("click", async () => {
       try {
         const r = await window.desktop.toggleLyricVisible();
         if (r && typeof r.userHidden === "boolean") {
@@ -2334,9 +2378,17 @@ let restoringPlayback = false;
         }
       } catch (err) {
         UI.toast("切换桌面歌词失败：" + String((err && err.message) || err));
-      }
-    });
-    els.btnOpenOrigin.addEventListener("click", () => openOrigin(state.current));
+  }
+});
+els.btnLyricLock.addEventListener("click", async () => {
+  try {
+    const locked = await window.desktop.setLyricLocked(!state.lyricLocked);
+    setLyricLockedEnabled(!!locked);
+  } catch (err) {
+    UI.toast("切换歌词锁定失败：" + String((err && err.message) || err));
+  }
+});
+els.btnOpenOrigin.addEventListener("click", () => openOrigin(state.current));
     els.backendStatus.addEventListener("click", async () => {
       if (bridge.isOpen()) {
         UI.toast("歌词服务已连接");
@@ -2448,6 +2500,13 @@ let restoringPlayback = false;
 
     window.Player.init({
       song(song) {
+        const previous = state.current;
+        if (state.skipHistoryPush) {
+          state.skipHistoryPush = false;
+        } else if (previous && previous.cid !== song.cid) {
+          state.playHistory.push(cloneSong(previous));
+          if (state.playHistory.length > 200) state.playHistory.shift();
+        }
         state.current = song;
         if (state.settings.playMode === "shufflePlay" && state.roundNoRepeat) {
           if (!state.shufflePlayed) state.shufflePlayed = new Set();

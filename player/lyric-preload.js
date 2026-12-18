@@ -7,4 +7,7 @@ contextBridge.exposeInMainWorld("lyricWindow", {
   onFrame: (cb) => {
     ipcRenderer.on("lyric-frame", (_event, frame) => cb(frame));
   },
+  dragStart: (x, y) => ipcRenderer.send("lyric:drag-start", { x: x, y: y }),
+  dragMove: (x, y) => ipcRenderer.send("lyric:drag-move", { x: x, y: y }),
+  dragEnd: () => ipcRenderer.send("lyric:drag-end"),
 });

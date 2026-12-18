@@ -14,8 +14,8 @@ Windows 桌面播放器，用来播放 Bilibili 上的公开音频内容。界�
 
 | 文件 | 用途 |
 | --- | --- |
-| `Dafeiyu-Player-Setup-1.0.1.exe` | 安装版：选择安装目录，创建桌面和开始菜单快捷方式 |
-| `Dafeiyu-Player-1.0.1-portable.exe` | 便携版：单个 exe，运行时不安装 |
+| `Dafeiyu-Player-Setup-1.0.2.exe` | 安装版：选择安装目录，创建桌面和开始菜单快捷方式 |
+| `Dafeiyu-Player-1.0.2-portable.exe` | 便携版：单个 exe，运行时不安装 |
 
 - 两个包都包含 Python 歌词后端、自动偏移所需的依赖、`yt-dlp`、`ffmpeg`/`ffprobe` 和完整运行环境。
 - 尚未做代码签名，Windows SmartScreen 或杀毒软件可能提示未知发布者；请核对下载来源。

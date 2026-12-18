@@ -159,14 +159,18 @@
               <path d="M6 5.5 14.5 12 6 18.5z" fill="currentColor" />
             </svg>
           </button>
+          <button id="btnLyricLock" class="icon-btn np-feature-btn lock-btn" type="button" title="歌词未锁定，可拖动（点击锁定并穿透鼠标）" aria-label="锁定或解锁歌词窗口" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <circle cx="12" cy="15.5" r="1.3" fill="currentColor" />
+            </svg>
+          </button>
+          <button id="btnDesktopLyric" class="icon-btn np-feature-btn lyric-word-btn" type="button" role="switch" aria-checked="true" title="显示或隐藏桌面歌词" aria-label="显示或隐藏桌面歌词">词</button>
         </div>
       </div>
 
       <div class="np-right">
-        <button id="btnDesktopLyric" class="lyric-switch" type="button" role="switch" aria-checked="true" title="显示或隐藏桌面歌词">
-          <span class="lyric-switch-label">桌面歌词</span>
-          <span class="switch-track"><span class="switch-thumb"></span></span>
-        </button>
         <button id="btnMode" class="mode-btn" type="button" title="切换播放模式">随机</button>
         <button id="btnMute" class="icon-btn" type="button" title="静音" aria-label="静音">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -304,13 +308,12 @@
                   <input id="cfgPreviewBg" type="color" value="#1d2030" />
                 </div>
               </div>
-              <div class="settings-card">
-                <div class="settings-card-title">位置</div>
-                <label class="field-row"><span>锁定歌词</span><input id="cfgLocked" type="checkbox" /></label>
-                <div id="settingsAnchors" class="anchor-grid"></div>
+          <div class="settings-card">
+            <div class="settings-card-title">位置</div>
+            <div id="settingsAnchors" class="anchor-grid"></div>
                 <label class="field-row"><span>边距</span><input id="cfgMargin" type="number" min="0" max="600" /></label>
                 <label class="field-row"><span>宽度</span><input id="cfgWidth" type="number" min="400" max="3000" step="50" /></label>
-                <div class="settings-hint">锁定歌词、位置、边距和宽度修改后会立即应用并保存，不需要再点底部保存；其它样式仍点保存后生效。</div>
+            <div class="settings-hint">歌词锁定已移到下方播放条：锁图标点亮后歌词窗口会忽略鼠标，点击直接穿透到后面的窗口；解锁后可以拖动。位置、边距和宽度修改后会立即应用并保存，其它样式仍点保存后生效。</div>
               </div>
             </div>
             <div class="settings-col">
@@ -434,7 +437,7 @@
               <button id="btnSelImport" class="btn" type="button">导入选择记录</button>
               <button id="btnSelDelete" class="btn danger" type="button">删除选中</button>
               <button id="btnSelRefresh" class="btn" type="button">刷新</button>
-              <span class="settings-hint">勾选行后可以删除或下载歌词；双击行编辑歌名/歌手，点 BV 号打开 B 站。下载为 UTF-8 的 LRC 文件，有翻译时另存为 .trans.lrc。</span>
+            <span class="settings-hint">勾选行后可以删除或下载歌词；双击歌名可以复制歌名，双击其它位置编辑歌名/歌手，点 BV 号打开 B 站。下载为 UTF-8 的 LRC 文件，有翻译时另存为 .trans.lrc。</span>
             </div>
           </div>
                 </div>

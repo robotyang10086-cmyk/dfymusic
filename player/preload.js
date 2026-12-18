@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld("desktop", {
   getInfo: () => ipcRenderer.invoke("app:info"),
   checkForUpdate: () => ipcRenderer.invoke("app:check-update"),
   openExternal: (url) => ipcRenderer.invoke("shell:open", url),
+  copyText: (text) => ipcRenderer.invoke("clipboard:write-text", String(text || "")),
 
   // 桌面歌词配置与显示
   getConfig: () => ipcRenderer.invoke("config:get"),
@@ -39,6 +40,7 @@ contextBridge.exposeInMainWorld("desktop", {
   },
   lyricVisibility: () => ipcRenderer.invoke("lyric:visibility"),
   toggleLyricVisible: () => ipcRenderer.invoke("lyric:toggle-visible"),
+  setLyricLocked: (locked) => ipcRenderer.invoke("lyric:set-locked", !!locked),
   onLyricVisibility: (cb) => {
     ipcRenderer.on("lyric:visible-changed", (_event, state) => cb(state));
   },

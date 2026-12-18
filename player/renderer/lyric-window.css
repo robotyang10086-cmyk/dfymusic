@@ -17,9 +17,11 @@ body {
   cursor: default;
 }
 
-/* 只有解锁时才允许拖动；锁定时连拖动区域也去掉，避免歌词窗口截留鼠标 */
+/* 只有解锁时才接收拖动；锁定后由主进程让整个窗口忽略鼠标 */
 #stage:not(.locked) {
-  -webkit-app-region: drag;
+  cursor: move;
+  /* Windows 的透明置顶窗口里，给解锁状态一个几乎不可见的底，确保整块区域都能接收鼠标。 */
+  background: rgba(0, 0, 0, 0.01);
 }
 
 .lr-line {
