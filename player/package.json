@@ -1,7 +1,7 @@
 {
   "name": "dafeiyu-player",
   "productName": "大肥鱼播放器",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "大肥鱼播放器 · 独立桌面播放器（含桌面歌词与歌词设置）",
   "license": "GPL-3.0-only",

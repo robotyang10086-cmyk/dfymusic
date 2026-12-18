@@ -170,6 +170,7 @@ const DEFAULT_CONFIG = {
 let mainWindow = null;
 let lyricWindow = null;
 let tray = null;
+let backgroundTickTimer = null;
 let globalConfig = null;
 let audioServer = null;
 let audioPort = 0;
@@ -1696,6 +1697,16 @@ function createWindow() {
   });
   mainWindow.setMenuBarVisibility(false);
   mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
+  if (backgroundTickTimer) clearInterval(backgroundTickTimer);
+  backgroundTickTimer = setInterval(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    try {
+      if (mainWindow.isFocused() && mainWindow.isVisible() && !mainWindow.isMinimized()) return;
+      mainWindow.webContents.send("app:background-tick");
+    } catch (err) {
+      /* 忽略 */
+    }
+  }, 40);
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
@@ -2157,8 +2168,12 @@ if (!gotLock) {
     app.quit();
   });
 
-  app.on("before-quit", () => {
-    quitting = true;
+app.on("before-quit", () => {
+  quitting = true;
+  if (backgroundTickTimer) {
+    clearInterval(backgroundTickTimer);
+    backgroundTickTimer = null;
+  }
     try {
       globalShortcut.unregisterAll();
     } catch {}

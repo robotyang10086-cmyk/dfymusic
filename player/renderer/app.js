@@ -1280,9 +1280,17 @@ let restoringPlayback = false;
     function tick() {
       updateProgress();
       updateDesktopLyric(performance.now());
-      requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
+    function raf() {
+      tick();
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+    // 主窗口隐藏、最小化或被其他窗口盖住时，Chromium 可能暂停 requestAnimationFrame；
+    // 主进程在窗口失焦/不可见时发来心跳，保证桌面歌词仍按音频进度刷新。
+    if (window.desktop && typeof window.desktop.onBackgroundTick === "function") {
+      window.desktop.onBackgroundTick(tick);
+    }
   }
 
   /* ---------------- 页面切换 / 原视频 / 桌面歌词帧 ---------------- */

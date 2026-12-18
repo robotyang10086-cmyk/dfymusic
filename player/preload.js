@@ -34,6 +34,9 @@ contextBridge.exposeInMainWorld("desktop", {
   getDefaultConfig: () => ipcRenderer.invoke("config:defaults"),
   saveConfig: (config) => ipcRenderer.invoke("config:save", config),
   sendLyricFrame: (frame) => ipcRenderer.send("lyric:frame", frame),
+  onBackgroundTick: (cb) => {
+    ipcRenderer.on("app:background-tick", () => cb());
+  },
   lyricVisibility: () => ipcRenderer.invoke("lyric:visibility"),
   toggleLyricVisible: () => ipcRenderer.invoke("lyric:toggle-visible"),
   onLyricVisibility: (cb) => {
